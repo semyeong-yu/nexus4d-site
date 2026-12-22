@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus4D</title>
+<meta name="description" content="Nexus4D: Cross-View Consistent Feed-Forward 4D Gaussian Splatting with Dense Synthetic Supervision">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- =====================================================================
+     STYLES  (clean academic project-page style)
+     1. Tokens  2. Base  3. Header  4. Sections  5. Demo gallery
+     6. Charts  7. Method  8. DMV4D  9. Efficiency  10. BibTeX / footer
+     11. Responsive
+     ===================================================================== -->
+<style>
+/* ---------- 1. Tokens: change colors here ---------- */
+:root {
+  /* Light-lavender theme: white page, lavender used sparingly as tint + accent */
+  --bg:       #ffffff;
+  --bg-2:     #f8f6fe;    /* alternating section background (faint lavender) */
+  --hero-tint:#f3efff;    /* top of the header gradient */
+  --panel:    #ffffff;
+  --line:     #e8e4f5;
+  --text:     #24222b;
+  --muted:    #64606f;
+  --link:     #6b4fd8;    /* author links */
+  --accent:   #7c5ce6;    /* "ours" highlight color (lavender-violet) */
+  --accent-soft: #f0ebff;
+  --novel:    #ff6ba8;    /* novel camera in the DMV4D camera ring */
+  --baseline: #d4d0e0;    /* bar color for other methods */
+  --btn:      #38324a;    /* link buttons (dark, slightly purple) */
+  --figure:   #fdf3d6;    /* behind the architecture figure, whose PNG is translucent */
+  --radius:   10px;
+  --maxw:     1000px;
+  color-scheme: light;
+}
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: "Noto Sans", system-ui, sans-serif; background: var(--bg); color: var(--text);
+  line-height: 1.65; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4 { line-height: 1.25; font-weight: 600; }
+.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+.wrap.wide { max-width: 1160px; }
+.ours-text { color: var(--accent); font-weight: 600; }
+
+/* ---------- 3. Header ---------- */
+.hero { padding: 72px 0 28px; text-align: center; position: relative; overflow: hidden; background: linear-gradient(180deg, var(--hero-tint), var(--bg) 85%); }
+#nexus-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero .wrap { position: relative; z-index: 1; }
+.hero h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); font-weight: 700; max-width: 920px; margin: 0 auto; }
+.hero h1 .name { color: var(--accent); }
+.authors { margin-top: 22px; font-size: 1.08rem; }
+.authors .names a { color: var(--link); }
+.authors .names a:hover { text-decoration: underline; }
+.authors .affil { color: var(--muted); font-size: .98rem; margin-top: 4px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border-radius: 999px;
+  background: var(--btn); color: #fff; font-size: .95rem; font-weight: 500; transition: background .15s;
+}
+.btn:hover { background: var(--accent); }
+.btn.soon { opacity: .45; pointer-events: none; }
+.btn.primary { }                      /* kept for CONFIG compatibility */
+.btn svg { width: 16px; height: 16px; }
+.btn small { font-size: .75rem; opacity: .8; }
+.tldr { max-width: 820px; margin: 26px auto 0; font-size: 1.08rem; }
+.tldr b { font-weight: 700; }
+
+/* ---------- 4. Sections ---------- */
+section { padding: 56px 0; }
+section.alt { background: var(--bg-2); }
+.sec-title { font-size: 1.85rem; text-align: center; margin-bottom: 14px; }
+.sec-lead { color: var(--muted); font-size: 1.02rem; max-width: 820px; margin: 0 auto; text-align: center; }
+.sub-title { font-size: 1.3rem; text-align: center; margin: 44px 0 0; }
+
+/* ---------- 5. Demo gallery ---------- */
+#demos { padding-top: 24px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 14px; justify-content: center; }
+.tab {
+  cursor: pointer; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; color: var(--text); font: 500 .9rem "Noto Sans", sans-serif;
+  display: inline-flex; align-items: center; gap: 7px; transition: background .15s, border-color .15s;
+}
+.tab:hover { border-color: var(--accent); }
+.tab.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+.tab .gain { font-size: .74rem; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tab.active .gain { background: rgba(255,255,255,.18); color: #fff; }
+
+.player { border-radius: var(--radius); overflow: hidden; background: #fff; border: 1px solid var(--line); }
+.player video { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: contain; margin: 0 auto; }
+.player-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
+.player-info { color: var(--muted); font-size: .9rem; }
+.player-info b { color: var(--text); }
+.ctrls { display: flex; gap: 6px; }
+.ctrl {
+  cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--text);
+  border-radius: 8px; padding: 5px 12px; font: 500 .85rem "Noto Sans", sans-serif;
+}
+.ctrl:hover { background: var(--bg-2); }
+.ctrl.on { border-color: var(--accent); color: var(--accent); }
+.ctrl svg { display: block; width: 16px; height: 16px; }
+
+/* Orbit comparison (inside the demo section): NoPo4D | Nexus4D-Giant slider */
+.viewer-stage { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #fff; border: 1px solid var(--line); }
+.viewer-stage video, .viewer-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.viewer-stage video { opacity: 0; }
+.viewer-stage canvas, .compare-ui { inset: 0; margin: 0 auto; width: auto; height: 100%; aspect-ratio: var(--ratio, 16 / 9); max-width: 100%; }
+.viewer-stage canvas { background: #fff; cursor: ew-resize; touch-action: pan-y; }
+.viewer-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.viewer-tag { position: absolute; left: 12px; top: 10px; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,.88); color: var(--muted); font-size: .78rem; }
+.viewer-tag.right { left: auto; right: 12px; }
+.viewer-tag.ours { color: var(--accent); font-weight: 600; }
+.viewer-tag.status { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); }
+.compare-ui { position: absolute; pointer-events: none; }
+.compare-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(36, 34, 43, .18); }
+.compare-knob {
+  position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--accent); box-shadow: 0 2px 8px rgba(36, 34, 43, .2);
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.compare-knob::before, .compare-knob::after { content: ""; border: 5px solid transparent; }
+.compare-knob::before { border-right: 6px solid var(--accent); border-left: 0; }
+.compare-knob::after { border-left: 6px solid var(--accent); border-right: 0; }
+.viewer-hint { color: var(--muted); font-size: .88rem; margin-top: 8px; text-align: center; }
+[hidden] { display: none !important; }
+
+/* ---------- 6. Charts (results + efficiency) ---------- */
+.chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; margin-top: 26px; }
+.chart-ctrls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button {
+  cursor: pointer; border: none; background: #fff; color: var(--muted); padding: 6px 12px;
+  font: 500 .85rem "Noto Sans", sans-serif; border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: none; }
+.seg button.on { background: var(--btn); color: #fff; }
+.ds-select { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.ds-select button {
+  cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--muted);
+  padding: 4px 11px; border-radius: 999px; font: 500 .82rem "Noto Sans", sans-serif;
+}
+.ds-select button.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+.bars { display: grid; gap: 9px; }
+.bar-row { display: grid; grid-template-columns: 140px 1fr 110px; align-items: center; gap: 12px; }
+.bar-row .name { font-size: .9rem; color: var(--muted); text-align: right; }
+.bar-row.ours .name { color: var(--text); font-weight: 700; }
+.bar-track { height: 24px; background: var(--bg-2); border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; width: 0; background: var(--baseline); border-radius: 5px; transition: width .6s ease; }
+.bar-row.ours .bar-fill { background: var(--accent); }
+.bar-row .val { font-weight: 600; font-size: .95rem; }
+.bar-row .val small { display: block; font-size: .74rem; color: var(--accent); font-weight: 600; }
+.chart-note { color: var(--muted); font-size: .8rem; margin-top: 14px; }
+
+/* ---------- 7. Method ---------- */
+.arch { margin-top: 26px; }
+.arch-img {
+  display: block; width: 100%; padding: 0; border: 1px solid var(--line); cursor: zoom-in; position: relative;
+  border-radius: var(--radius); overflow: hidden; background: var(--figure);
+}
+.arch-img img { display: block; width: 100%; height: auto; }
+.zoom-hint {
+  position: absolute; right: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(0,0,0,.65); color: #fff; font-size: .78rem; opacity: 0; transition: opacity .2s;
+}
+.arch-img:hover .zoom-hint, .arch-img:focus-visible .zoom-hint { opacity: 1; }
+.arch figcaption { color: var(--muted); font-size: .92rem; margin-top: 10px; text-align: center; }
+.arch figcaption b { color: var(--text); }
+
+.steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; counter-reset: step; }
+.steps li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.steps li::before {
+  counter-increment: step; content: counter(step);
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  font-size: .8rem; font-weight: 700; color: #fff; background: var(--accent); margin-bottom: 8px;
+}
+.steps h4 { font-size: .98rem; margin-bottom: 4px; }
+.steps .badge { font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+.steps .badge.frozen  { background: #e4f0ff; color: #2b6cc4; }
+.steps .badge.trained { background: #ffeadd; color: #c2581b; }
+.steps p { color: var(--muted); font-size: .86rem; line-height: 1.5; }
+
+.lightbox { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: none; overflow: auto; padding: 56px 20px 20px; cursor: zoom-out; }
+.lightbox.open { display: block; }
+.lightbox img { display: block; width: max(100%, 1600px); max-width: none; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--figure); }
+.lb-close { position: fixed; top: 12px; right: 16px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 1rem; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.card .icon { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 12px; }
+.card .icon svg { width: 20px; height: 20px; }
+.card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+.card p { color: var(--muted); font-size: .92rem; }
+.card .tag { display: inline-block; margin-top: 10px; font-size: .8rem; font-weight: 600; color: var(--accent); }
+
+/* ---------- 8. DMV4D ---------- */
+.dmv { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; margin-top: 10px; }
+#camera-ring { width: 100%; max-width: 500px; display: block; margin: 0 auto; }
+.dmv-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 16px; }
+.dmv-nums div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+.dmv-nums b { display: block; font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+.dmv-nums span { color: var(--muted); font-size: .85rem; }
+.ring-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .82rem; margin-top: 4px; }
+.ring-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1px solid #8a84a0; background: #efecf7; }
+.ring-legend i.on { background: var(--accent); border-color: var(--accent); }
+.ring-legend i.novel { background: var(--novel); border-color: var(--novel); }
+.dmv-fig { margin-top: 4px; }
+.dmv-fig img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
+.dmv-fig figcaption { color: var(--muted); font-size: .92rem; margin-top: 10px; text-align: center; }
+.dmv-fig figcaption b { color: var(--text); }
+/* sample videos are 3×2 camera grids without gaps: white lines separate the views */
+.dmv-grid { position: relative; }
+.dmv-grid::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(#fff, #fff) 33.333% 0 / 3px 100%, linear-gradient(#fff, #fff) 66.667% 0 / 3px 100%, linear-gradient(#fff, #fff) 0 50% / 100% 3px;
+  background-repeat: no-repeat;
+}
+.callout { margin-top: 16px; padding: 12px 16px; border-radius: var(--radius); font-size: .94rem; background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.dmv-desc { color: var(--muted); margin-bottom: 16px; }
+
+/* ---------- 9. Efficiency ---------- */
+.eff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.eff-grid h4 { font-size: .92rem; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+.eff-grid .bar-row { grid-template-columns: 116px 1fr 76px; }
+
+/* ---------- 10. BibTeX / footer ---------- */
+.bib { position: relative; margin-top: 16px; }
+.bib pre { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+.bib .ctrl { position: absolute; top: 10px; right: 10px; }
+footer { padding: 32px 0; text-align: center; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }
+
+/* ---------- 11. Responsive ---------- */
+@media (max-width: 900px) {
+  .cards, .dmv, .eff-grid { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; }
+  section { padding: 44px 0; }
+  .steps { grid-template-columns: 1fr; }
+  .bar-row, .eff-grid .bar-row { grid-template-columns: 88px 1fr 62px; gap: 8px; }
+  .bar-row .name { font-size: .78rem; }
+  .chart-card { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bar-fill { transition: none; } }
+</style>
+</head>
+
+<body>
+
+<!-- =====================================================================
+     HEADER  (authors / link buttons are filled from CONFIG below)
+     ===================================================================== -->
+<header class="hero" id="top">
+  <canvas id="nexus-canvas" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1><span class="name">Nexus4D</span>: Cross-View Consistent Feed-Forward 4D Gaussian Splatting with Dense Synthetic Supervision</h1>
+    <div class="authors">
+      <div class="names" id="authors"></div>
+      <div class="affil" id="affils"></div>
+    </div>
+    <div class="links" id="links"></div>
+    <p class="tldr"><b>TL;DR:</b> Input: Unposed multi-view videos; Output: Cross-view consistent 4D Gaussians; in a single feed-forward pass.</p>
+  </div>
+</header>
+
+<!-- =====================================================================
+     DEMO GALLERY  (video list lives in CONFIG.videos)
+     ===================================================================== -->
+<section id="demos">
+  <div class="wrap wide">
+    <div class="tabs" id="video-tabs"></div>
+    <div class="player">
+      <video id="main-video" width="2728" height="1232" autoplay muted loop playsinline preload="auto"></video>
+    </div>
+    <div class="player-bar">
+      <div class="player-info" id="video-info"></div>
+      <div class="ctrls">
+        <button class="ctrl" id="btn-play"></button>
+        <button class="ctrl" id="btn-slow">0.5× speed</button>
+        <button class="ctrl" id="btn-full">Fullscreen</button>
+      </div>
+    </div>
+    <p class="sec-lead" style="margin-top:14px">
+      Novel-view synthesis results at seen and novel times on unseen real-world datasets.
+      Baselines produce duplicated people and ghosting, but our Nexus4D keeps a sharp and cross-view consistent scene.
+    </p>
+
+    <!-- Orbit comparison (scenes live in CONFIG.viewer) -->
+    <h3 class="sub-title" id="viewer">Orbit Comparison</h3>
+    <p class="sec-lead" style="margin-top:8px">
+      NoPo4D and Nexus4D-Giant each reconstruct the scene from the same four unposed input videos (four frames, four apart).
+      Both are rendered at 504×896 (N3DV at 504×672) along the same camera path through the input cameras.
+    </p>
+    <div class="tabs" id="viewer-tabs"></div>
+    <div class="viewer-stage">
+      <video id="viewer-video" muted loop playsinline preload="auto"></video>
+      <canvas id="viewer-compare" tabindex="0"
+              aria-label="Orbit comparison, NoPo4D on the left and Nexus4D-Giant on the right. Left and right arrow keys move the divider; space pauses."></canvas>
+      <div class="compare-ui">
+        <span class="viewer-tag">NoPo4D</span>
+        <span class="viewer-tag right ours">Nexus4D-Giant (Ours)</span>
+        <div class="compare-line" id="compare-line"><span class="compare-knob"></span></div>
+        <span class="viewer-tag status" id="compare-status" hidden>Paused · click to resume</span>
+      </div>
+    </div>
+    <div class="player-bar">
+      <div class="player-info" id="viewer-info"></div>
+    </div>
+    <p class="viewer-hint">
+      Move the pointer over the video to slide the divider: <b>NoPo4D</b> on the left, <b>Nexus4D-Giant</b> on the right.
+      <b>Click</b> to pause or resume.
+    </p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     QUANTITATIVE RESULTS  (numbers live in CONFIG.results)
+     ===================================================================== -->
+<section id="results" class="alt">
+  <div class="wrap">
+    <h2 class="sec-title">Quantitative Results</h2>
+    <p class="sec-lead">
+      On eight real-world multi-view dynamic datasets, none of which were seen during training,
+      Nexus4D achieves the best PSNR, SSIM and LPIPS at both seen and novel times.
+    </p>
+    <div class="chart-card">
+      <div class="chart-ctrls">
+        <div class="seg" id="seg-time">
+          <button data-v="nt" class="on">Novel View × Novel Time</button>
+          <button data-v="st">Novel View × Seen Time</button>
+        </div>
+        <div class="seg" id="seg-metric">
+          <button data-v="psnr" class="on">PSNR ↑</button>
+          <button data-v="ssim">SSIM ↑</button>
+          <button data-v="lpips">LPIPS ↓</button>
+        </div>
+      </div>
+      <div class="ds-select" id="ds-select"></div>
+      <div class="bars" id="result-bars"></div>
+      <p class="chart-note">4 input cameras, 280×504.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     METHOD
+     Architecture figure: static/images/main_architecture.png (click to zoom).
+     Pipeline step text lives in CONFIG.pipeline.
+     ===================================================================== -->
+<section id="method">
+  <div class="wrap">
+    <h2 class="sec-title">Method</h2>
+    <p class="sec-lead">
+      Nexus4D separates per-time multi-view geometry estimation from per-view motion estimation, and connects
+      them through explicit cross-view agreement, avoiding costly joint spatiotemporal attention.
+    </p>
+    <figure class="arch">
+      <button class="arch-img" id="arch-open" aria-label="Enlarge architecture figure">
+        <img src="static/images/main_architecture.png" width="4790" height="2158" alt="Nexus4D training pipeline overview" loading="lazy">
+        <span class="zoom-hint">Click to enlarge</span>
+      </button>
+      <figcaption>
+        <b>Overview of Nexus4D.</b> Geometry is predicted per timestep across all views; motion is estimated per view and
+        refined with motion proposals from the other views. Together they form 4D Gaussians rendered at any view and any time.
+      </figcaption>
+    </figure>
+    <ol class="steps" id="pipeline-steps"></ol>
+
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Architecture figure">
+      <button class="lb-close" id="lb-close" aria-label="Close">✕</button>
+      <img src="static/images/main_architecture.png" alt="Nexus4D training pipeline overview (enlarged)">
+    </div>
+
+    <h3 class="sub-title">Key Components</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 5l6.5 5M21 5l-6.5 5M12 21v-6"/></svg></div>
+        <h3>Cross-view consistent Gaussians</h3>
+        <p>A cost-volume-refined Gaussian head corrects each Gaussian's depth by matching features across views, and a correspondence set agreement loss pulls Gaussians that see the same surface point together.</p>
+        <span class="tag">→ removes ghosting &amp; duplicated people</span>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17c4-8 12-8 16 0"/><path d="M16 13l4 4-5 1"/></svg></div>
+        <h3>CroME: Cross-view Motion Estimator</h3>
+        <p>Each camera estimates its own 3D motion, then refines it with explicit 3D motion proposals from the other cameras. Motion toward one camera is easy to see from another camera.</p>
+        <span class="tag">→ accurate depth-axis motion, and 10.8× fewer params than an attention-based motion estimator</span>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg></div>
+        <h3>DMV4D: dense synthetic supervision</h3>
+        <p>3,030 multi-human scenes from a ring of 30 synchronized cameras, with ground-truth depth, motion and cross-view correspondences to supervise both components.</p>
+        <span class="tag">→ dense novel-view supervision</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     DMV4D DATASET
+     ===================================================================== -->
+<section id="dmv4d" class="alt">
+  <div class="wrap">
+    <h2 class="sec-title">DMV4D Dataset</h2>
+    <div class="dmv">
+      <div>
+        <svg id="camera-ring" viewBox="-220 -220 440 440" aria-label="Ring of 30 synchronized cameras; four input cameras around one novel camera move around the ring"></svg>
+        <p class="ring-legend"><span><i class="on"></i>input camera (I)</span><span><i class="novel"></i>novel camera (N)</span><span><i></i>other cameras</span></p>
+      </div>
+      <div>
+        <p class="dmv-desc"><b>D</b>ense <b>M</b>ulti-<b>V</b>iew <b>4D</b>: synthetic dynamic multi-human scenes rendered in Unreal Engine 5 from 30 synchronized static cameras, with dense ground-truth annotations.</p>
+        <div class="dmv-nums" id="dmv-nums"></div>
+        <div class="callout">
+          <b>Synthetic data alone already helps.</b> On unseen real-world datasets, even our baseline trained only on DMV4D,
+          with no real-world data, outperforms NoPo4D trained on real-world Ego-Exo4D.
+        </div>
+      </div>
+    </div>
+    <h3 class="sub-title">Ground-Truth Annotations</h3>
+    <p class="sec-lead" style="margin-top:6px"><b>Click</b> an annotation to see it on a DMV4D scene.</p>
+    <div class="tabs" id="dmv-chips" role="tablist" aria-label="DMV4D annotations"></div>
+    <figure class="dmv-fig">
+      <img id="dmv-img" width="1200" height="675" alt="" loading="lazy">
+      <figcaption id="dmv-cap"></figcaption>
+    </figure>
+
+    <!-- Sample scenes (listed in CONFIG.dmv4d.samples) -->
+    <h3 class="sub-title">Sample Scenes</h3>
+    <p class="sec-lead" style="margin-top:6px">One training scene from each of the six environment maps. Each video shows 6 of the 30 synchronized cameras, 60° apart.</p>
+    <div class="tabs" id="sample-tabs"></div>
+    <div class="player dmv-grid">
+      <video id="sample-video" width="1920" height="720" muted loop playsinline preload="none"></video>
+    </div>
+    <div class="player-bar">
+      <div class="player-info" id="sample-info"></div>
+      <div class="ctrls">
+        <button class="ctrl" id="sample-play"></button>
+        <button class="ctrl" id="sample-full">Fullscreen</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     EFFICIENCY  (numbers live in CONFIG.efficiency)
+     ===================================================================== -->
+<section id="efficiency">
+  <div class="wrap">
+    <h2 class="sec-title">Efficiency</h2>
+    <p class="sec-lead">
+      Decoupling per-time geometry from per-view motion avoids joint spatiotemporal attention, so the cost
+      grows much more slowly with more cameras. Forward pass, 15 frames per camera, 280×504, one B200 GPU.
+    </p>
+    <div class="chart-card">
+      <div class="chart-ctrls">
+        <div class="seg" id="seg-cams"></div>
+      </div>
+      <div class="eff-grid">
+        <div><h4>Total FLOPs (TFLOPs) ↓</h4><div class="bars" id="eff-flops"></div></div>
+        <div><h4>Runtime (s) ↓</h4><div class="bars" id="eff-time"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     BIBTEX  (text lives in CONFIG.bibtex)
+     ===================================================================== -->
+<section id="bibtex" class="alt">
+  <div class="wrap">
+    <h2 class="sec-title">BibTeX</h2>
+    <div class="bib">
+      <button class="ctrl" id="btn-copy">Copy</button>
+      <pre id="bibtex-text"></pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" id="footer-text"></div>
+</footer>
+
+
+<script>
+/* =====================================================================
+   CONFIG: edit content here. Everything on the page is rendered from it.
+   ===================================================================== */
+const CONFIG = {
+  // Authors: { name, url, affil: index into affiliations (1-based), note: "*" etc. }
+  authors: [
+    { name: "Jaeho Moon",   url: "https://sites.google.com/view/jaehomoon", affil: [1], note: "*" },
+    { name: "Byeongjun Kwon",   url: "https://byeongjun1022.github.io/", affil: [1], note: "*" },
+    { name: "Semyeong Yu", url: "https://semyeong-yu.github.io/", affil: [1], note: "*"  },
+    { name: "Munchurl Kim", url: "https://www.viclab.kaist.ac.kr/", affil: [1] },
+  ],
+  affiliations: ["Korea Advanced Institute of Science and Technology (KAIST)"],
+  authorNote: "* Equal contribution",
+
+  // Link buttons. Set url to "" to show the button greyed out as "coming soon".
+  links: [
+    { label: "Paper",          url: "", icon: "paper",   primary: true },
+    { label: "arXiv",          url: "", icon: "arxiv" },
+    { label: "Code",           url: "", icon: "github" },
+    { label: "DMV4D Dataset",  url: "", icon: "data" },
+    { label: "Demos",          url: "#demos", icon: "play" },
+    { label: "BibTeX",         url: "#bibtex", icon: "cite" },
+  ],
+
+  // Demo videos. `dataset` must match a key in CONFIG.results (used for the +dB badge).
+  videoDir: "demo videos/",
+  videos: [
+    { file: "MeetRoom.mp4",      label: "MeetRoom",       dataset: "MeetRoom" },
+    { file: "ENeRF-Outdoor.mp4", label: "ENeRF-Outdoor",  dataset: "ENeRF-Outdoor" },
+    { file: "N3DV.mp4",          label: "N3DV",           dataset: "N3DV" },
+    { file: "VRU.mp4",           label: "VRU",            dataset: "VRU" },
+    { file: "EgoHumans.mp4",     label: "EgoHumans",      dataset: "EgoHumans" },
+    { file: "Harmony4D_1.mp4",   label: "Harmony4D (1)",  dataset: "Harmony4D" },
+    { file: "Harmony4D_2.mp4",   label: "Harmony4D (2)",  dataset: "Harmony4D" },
+    { file: "SelfCap.mp4",       label: "SelfCap",        dataset: "SelfCap" },
+  ],
+
+  // Orbit comparison. Each scene `name` has <name>.mp4 under `assets`: the NoPo4D and Nexus4D-Giant renders side by side,
+  // left and right halves of one video. To serve the videos from elsewhere, set `assets` to that URL ending in "/".
+  // `size` is the orbit resolution shown in the info line (504×896 if left out).
+  viewer: {
+    assets: "orbit/",
+    scenes: [
+      { name: "meetroom",      label: "MeetRoom",       scene: "trimming",       cams: "cam01, cam02, cam03, cam04", frames: "228–240" },
+      { name: "enerf-outdoor", label: "ENeRF-Outdoor",  scene: "actor 5",        cams: "517, 502, 507, 519",         frames: "606–618" },
+      { name: "n3dv",          label: "N3DV",           scene: "flame steak",    cams: "cam01, cam13, cam17, cam10", frames: "60–72",   size: "504×672" },
+      { name: "vru",           label: "VRU",            scene: "basketball",     cams: "cam20, cam23, cam29, cam32", frames: "24–36" },
+      { name: "egohumans",     label: "EgoHumans",      scene: "fencing",        cams: "cam09, cam15, cam12, cam14", frames: "124–136" },
+      { name: "harmony4d-1",   label: "Harmony4D (1)",  scene: "ballroom",       cams: "cam12, cam19, cam18, cam10", frames: "622–634" },
+      { name: "harmony4d-2",   label: "Harmony4D (2)",  scene: "grappling",      cams: "cam03, cam19, cam08, cam05", frames: "36–48" },
+      { name: "selfcap",       label: "SelfCap",        scene: "corgi",          cams: "0022, 0020, 0016, 0014",     frames: "494–506" },
+      { name: "egoexo4d",      label: "EgoExo4D",       scene: "CPR",            cams: "cam01, cam04, cam02, cam03", frames: "1448–1460" },
+    ],
+  },
+
+  // Table 2 + Table 10 (4 input cams, 280×504).
+  // Each row: [NV×ST PSNR, SSIM, LPIPS, NV×NT PSNR, SSIM, LPIPS]
+  methods: ["MoVieS", "NeoVerse", "DGGT", "NoPo4D", "Nexus4D-Large", "Nexus4D-Giant"],
+  ours: ["Nexus4D-Large", "Nexus4D-Giant"],
+  baseline: "NoPo4D",           // method used for the "+x dB" deltas
+  results: {
+    "MeetRoom":      [[19.33,.792,.237,19.34,.792,.237],[19.93,.780,.272,19.44,.769,.290],[24.34,.864,.241,24.18,.861,.246],[25.08,.873,.185,24.90,.870,.185],[26.94,.918,.140,26.76,.917,.142],[27.77,.927,.133,27.61,.925,.134]],
+    "ENeRF-Outdoor": [[17.91,.522,.432,17.92,.523,.432],[21.15,.585,.327,20.33,.566,.362],[22.82,.626,.378,22.84,.624,.381],[23.46,.729,.254,23.42,.729,.256],[25.75,.761,.196,25.73,.763,.196],[26.04,.794,.182,25.98,.795,.182]],
+    "N3DV":          [[17.26,.640,.326,17.21,.639,.327],[19.05,.605,.357,18.85,.597,.362],[21.75,.712,.342,21.62,.707,.344],[21.41,.757,.234,21.19,.755,.234],[23.10,.806,.187,22.95,.806,.186],[24.58,.849,.159,24.59,.850,.157]],
+    "VRU":           [[15.53,.392,.560,15.50,.392,.560],[16.56,.448,.481,16.23,.430,.509],[18.62,.563,.440,18.46,.556,.447],[19.80,.689,.307,19.53,.683,.314],[20.98,.757,.234,20.82,.749,.239],[21.16,.763,.227,21.02,.754,.233]],
+    "EgoHumans":     [[14.28,.410,.552,14.22,.412,.552],[16.99,.463,.510,16.87,.468,.515],[16.93,.467,.540,17.03,.475,.540],[18.25,.553,.423,18.00,.554,.426],[19.54,.603,.365,19.51,.604,.366],[20.42,.641,.342,20.34,.641,.344]],
+    "Harmony4D":     [[15.54,.561,.472,15.55,.562,.472],[19.46,.658,.379,19.03,.645,.395],[19.55,.647,.421,19.52,.647,.424],[20.64,.723,.319,20.55,.722,.319],[21.40,.755,.270,21.36,.753,.270],[21.93,.781,.242,21.85,.778,.242]],
+    "SelfCap":       [[14.65,.462,.457,14.61,.460,.458],[16.35,.519,.415,15.52,.498,.451],[18.06,.581,.384,17.93,.579,.386],[18.33,.651,.289,18.14,.651,.288],[19.81,.707,.221,19.66,.704,.223],[21.01,.754,.196,20.89,.752,.197]],
+    "Mobile-Stage":  [[14.56,.425,.488,14.50,.424,.487],[17.02,.505,.431,16.99,.484,.454],[18.21,.576,.449,18.04,.576,.451],[18.09,.632,.332,17.64,.625,.344],[21.36,.714,.259,21.22,.712,.260],[21.99,.746,.250,21.87,.743,.252]],
+  },
+
+  // Supp. Fig. 7, full model at 15 frames per camera.
+  efficiency: {
+    models: ["NoPo4D", "Nexus4D-Large", "Nexus4D-Giant"],
+    cams: {
+      4:  { flops: [177, 79.1, 161],   time: [1.29, 0.84, 1.06] },
+      8:  { flops: [507, 166, 344],    time: [3.24, 1.78, 2.19] },
+      12: { flops: [990, 262, 548],    time: [5.89, 2.83, 3.45] },
+      20: { flops: [2418, 477, 1020],  time: [13.49, 5.30, 6.41] },
+    },
+    default: 20,
+  },
+
+  // Architecture walk-through shown under the figure (badge: "frozen" | "trained" | "")
+  pipeline: [
+    { title: "Per-time geometry",     badge: "frozen",
+      text: "Depth Anything 3 processes the synchronized views of each timestep independently, giving camera poses and depths." },
+    { title: "Refine Gaussians",      badge: "trained",
+      text: "A cost volume checks cross-view agreement around the DA3 depth and refines each Gaussian's position; the CSA loss aligns corresponding Gaussians." },
+    { title: "Cross-view motion",     badge: "trained",
+      text: "CroME estimates per-pixel 3D motion in each camera and iteratively refines it with 3D motion proposals from the other cameras." },
+    { title: "Render 4D Gaussians",   badge: "",
+      text: "Per-time Gaussians plus motion form 4D Gaussians, rasterized at any view and any time and supervised by dense DMV4D views and ground truth." },
+  ],
+
+  dmv4d: {
+    nums: [["3,030", "dynamic scenes"], ["30", "synchronized static cameras"], ["120", "frames per video"], ["1–3", "people per scene"]],
+    // Annotation buttons: each shows its example image (DMV4D scene s3009949, camera cam21 (+ cam23), frame 60) with the caption.
+    annotations: [
+      { label: "RGB", image: "static/images/dmv4d/rgb.jpg",
+        caption: "Photorealistic frames rendered in Unreal Engine 5 at 1280×720 and 30 fps." },
+      { label: "Metric depth", image: "static/images/dmv4d/depth.jpg",
+        caption: "Per-pixel metric depths (planar z, in metres) shown on a log scale from near (red) to far (blue). The sky has no surface and therefore no depth." },
+      { label: "Camera intrinsics & extrinsics", image: "static/images/dmv4d/cameras.jpg",
+        caption: "Calibrated intrinsics and camera-to-world poses of all 30 cameras around the scene." },
+      { label: "Instance masks", image: "static/images/dmv4d/instance.jpg",
+        caption: "Per-person instance masks." },
+      { label: "Shadow masks", image: "static/images/dmv4d/shadow.jpg",
+        caption: "Per-person masks of the shadow each person casts." },
+      { label: "2D / 3D trajectories", image: "static/images/dmv4d/trajectories.jpg",
+        caption: "3D trajectories and their 2D projections with visibility (here, a 40-frame window is visualized)." },
+      { label: "Cross-view correspondences", image: "static/images/dmv4d/correspondences.jpg",
+        caption: "The same surface points located in two cameras at the same time. Note that Nexus4D utilizes cross-view correspondences defined across all input views, not just two." },
+    ],
+    // Sample scenes: <scene>.mp4 (RGB of cam00, 05, 10, 15, 20, 25 as a 3×2 grid) and its poster <scene>.jpg in `sampleDir`.
+    sampleDir: "static/videos/dmv4d/",
+    samples: [
+      { scene: "s3004635", label: "Gas Station",          people: 1 },
+      { scene: "s3006597", label: "Handball Stadium",     people: 1 },
+      { scene: "s3010674", label: "Factory",              people: 2 },
+      { scene: "s3010909", label: "Village",              people: 2 },
+      { scene: "s3000852", label: "Oriental Garden",      people: 3 },
+      { scene: "s3009949", label: "House in the Tropics", people: 3 },
+    ],
+  },
+
+  // Placeholder entry: update it once the paper is out.
+  bibtex: `@article{nexus4d,
+  title   = {Nexus4D: Cross-View Consistent Feed-Forward 4D Gaussian Splatting with Dense Synthetic Supervision},
+  author  = {Moon, Jaeho and Kwon, Byeongjun and Yu, Semyeong and Kim, Munchurl},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026},
+}`,
+
+  footer: "Nexus4D",
+};
+
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $  = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const METRIC_IDX = { st: { psnr: 0, ssim: 1, lpips: 2 }, nt: { psnr: 3, ssim: 4, lpips: 5 } };
+
+const ICONS = {
+  paper:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+  arxiv:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l14 16M19 4L5 20"/></svg>',
+  github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>',
+  data:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  play:   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+  pause:  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  cite:   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h7v7a5 5 0 0 1-5 5v-2.5a2.5 2.5 0 0 0 2.4-2.5H4zM13 6h7v7a5 5 0 0 1-5 5v-2.5a2.5 2.5 0 0 0 2.4-2.5H13z"/></svg>',
+};
+
+// NV×NT PSNR gain of our best model over the baseline for one dataset
+function psnrGain(ds) {
+  const rows = CONFIG.results[ds]; if (!rows) return null;
+  const m = CONFIG.methods;
+  const ours = rows[m.indexOf("Nexus4D-Giant")][3], base = rows[m.indexOf(CONFIG.baseline)][3];
+  return ours - base;
+}
+
+// Generic horizontal bar chart. items: [{name, value, label, sub, ours}]
+function renderBars(container, items, { lowerIsBetter = false, min = 0 } = {}) {
+  const max = Math.max(...items.map(i => i.value));
+  container.innerHTML = "";
+  for (const it of items) {
+    const row = el("div", "bar-row" + (it.ours ? " ours" : ""));
+    row.append(el("div", "name", it.name));
+    const track = el("div", "bar-track"), fill = el("div", "bar-fill");
+    track.append(fill); row.append(track);
+    row.append(el("div", "val", it.label + (it.sub ? `<small>${it.sub}</small>` : "")));
+    container.append(row);
+    const pct = Math.max(3, ((it.value - min) / (max - min)) * 100);
+    requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.width = pct + "%")));
+  }
+}
+
+// Segmented control helper
+function bindSeg(seg, onChange) {
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    onChange(b.dataset.v);
+  });
+}
+
+// Play/pause and fullscreen buttons of a video
+function bindPlayer(video, playButton, fullButton) {
+  const showPlayState = () => {   // the symbol shows what a click does
+    playButton.innerHTML = video.paused ? ICONS.play : ICONS.pause;
+    playButton.ariaLabel = playButton.title = video.paused ? "Play" : "Pause";
+  };
+  video.addEventListener("play", showPlayState);
+  video.addEventListener("pause", showPlayState);
+  showPlayState();
+  playButton.onclick = () => (video.paused ? video.play().catch(() => {}) : video.pause());
+  fullButton.onclick = () => (video.requestFullscreen || video.webkitEnterFullscreen || (() => {})).call(video);
+}
+
+
+/* =====================================================================
+   SECTION RENDERERS
+   ===================================================================== */
+
+// ---- Hero ----
+function renderHero() {
+  $("#authors").innerHTML = CONFIG.authors.map(a =>
+    `<a href="${a.url}">${a.name}</a><sup>${a.affil.join(",")}${a.note || ""}</sup>`).join(", &nbsp;");
+  $("#affils").innerHTML = CONFIG.affiliations.map((a, i) => `<sup>${i + 1}</sup>${a}`).join(" &nbsp; ")
+    + (CONFIG.authorNote ? ` &nbsp;·&nbsp; ${CONFIG.authorNote}` : "");
+  const links = $("#links");
+  for (const l of CONFIG.links) {
+    const a = el("a", "btn" + (l.primary ? " primary" : "") + (l.url ? "" : " soon"),
+      `${ICONS[l.icon] || ""}${l.label}${l.url ? "" : " <small>(soon)</small>"}`);
+    if (l.url) { a.href = l.url; if (!l.url.startsWith("#")) a.target = "_blank"; }
+    links.append(a);
+  }
+}
+
+// ---- Demo gallery ----
+function renderVideos() {
+  const tabs = $("#video-tabs"), video = $("#main-video"), info = $("#video-info");
+  const select = i => {
+    const v = CONFIG.videos[i];
+    tabs.querySelectorAll(".tab").forEach((t, j) => t.classList.toggle("active", j === i));
+    video.src = encodeURI(CONFIG.videoDir + v.file);
+    video.playbackRate = slow ? 0.5 : 1;
+    video.play().catch(() => {});
+    const g = psnrGain(v.dataset);
+    info.innerHTML = `<b>${v.label}</b> · rendered at novel view · 4 input views` +
+      (g != null ? ` · Nexus4D-Giant <b class="ours-text">+${g.toFixed(2)} dB</b> PSNR over ${CONFIG.baseline} (novel time)` : "");
+  };
+  CONFIG.videos.forEach((v, i) => {
+    const g = psnrGain(v.dataset);
+    const t = el("button", "tab", `${v.label}${g != null ? `<span class="gain">+${g.toFixed(1)} dB</span>` : ""}`);
+    t.onclick = () => select(i);
+    tabs.append(t);
+  });
+
+  let slow = false;
+  bindPlayer(video, $("#btn-play"), $("#btn-full"));
+  $("#btn-slow").onclick = e => {
+    slow = !slow; video.playbackRate = slow ? 0.5 : 1; e.target.classList.toggle("on", slow);
+  };
+  select(0);
+}
+
+// ---- Orbit comparison: NoPo4D and Nexus4D-Giant on either side of a divider that follows the pointer. The video loads ----
+// ---- once the section scrolls into view.                                                                             ----
+function renderViewer() {
+  const V = CONFIG.viewer, tabs = $("#viewer-tabs"), video = $("#viewer-video"), canvas = $("#viewer-compare");
+  const line = $("#compare-line"), status = $("#compare-status"), info = $("#viewer-info");
+  const ctx = canvas.getContext("2d");
+  let scene = V.scenes[0], visible = false, split = 0.5;
+
+  // The orbit video holds both renders side by side (left half NoPo4D, right half Nexus4D-Giant). The canvas takes the
+  // left render up to the divider and the right render after it, so the two sides always show the same frame.
+  const draw = () => {
+    const w = video.videoWidth / 2, h = video.videoHeight;
+    if (w && video.readyState >= 2) {
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h;
+        canvas.parentElement.style.setProperty("--ratio", `${w} / ${h}`);
+      }
+      const x = Math.round(w * split);
+      if (x > 0) ctx.drawImage(video, 0, 0, x, h, 0, 0, x, h);
+      if (x < w) ctx.drawImage(video, w + x, 0, w - x, h, x, 0, w - x, h);
+    }
+    line.style.left = `${split * 100}%`;
+  };
+  const loop = () => { draw(); requestAnimationFrame(loop); };
+  const slide = s => { split = Math.min(1, Math.max(0, s)); draw(); };
+  const toggle = () => (video.paused ? video.play().catch(() => {}) : video.pause());
+  canvas.addEventListener("pointermove", e => { const r = canvas.getBoundingClientRect(); slide((e.clientX - r.left) / r.width); });
+  canvas.addEventListener("click", toggle);
+  canvas.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") slide(split + (e.key === "ArrowLeft" ? -0.05 : 0.05));
+    else if (e.key === " " || e.key === "Enter") toggle();
+    else return;
+    e.preventDefault();
+  });
+  video.addEventListener("play", () => { status.hidden = true; });
+  video.addEventListener("pause", () => { status.hidden = false; });
+
+  const buttons = V.scenes.map(s => {
+    const t = el("button", "tab", s.label);
+    t.onclick = () => { scene = s; show(); };
+    tabs.append(t);
+    return t;
+  });
+
+  const show = () => {
+    buttons.forEach((t, i) => t.classList.toggle("active", V.scenes[i] === scene));
+    info.innerHTML = `<b>${scene.label}</b> · ${scene.scene} · input cameras ${scene.cams} · frames ${scene.frames} · ${scene.size || "504×896"}`;
+    if (!visible) return;
+    video.src = encodeURI(V.assets + scene.name + ".mp4");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    video.play().catch(() => {});
+  };
+  new IntersectionObserver(([e], observer) => {
+    if (!e.isIntersecting) return;
+    visible = true; observer.disconnect(); show(); loop();
+  }, { rootMargin: "300px" }).observe(canvas.parentElement);
+  show();
+}
+
+// ---- Results chart ----
+function renderResults() {
+  const state = { time: "nt", metric: "psnr", ds: "Average" };
+  const names = Object.keys(CONFIG.results);
+  const dsBox = $("#ds-select");
+  ["Average", ...names].forEach(n => {
+    const b = el("button", n === state.ds ? "on" : "", n === "Average" ? "Average of 8" : n);
+    b.onclick = () => { state.ds = n; dsBox.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); draw(); };
+    dsBox.append(b);
+  });
+
+  const valueOf = (mi, ds) => {
+    const idx = METRIC_IDX[state.time][state.metric];
+    if (ds !== "Average") return CONFIG.results[ds][mi][idx];
+    return names.reduce((s, n) => s + CONFIG.results[n][mi][idx], 0) / names.length;
+  };
+
+  function draw() {
+    const lower = state.metric === "lpips";
+    const fmt = v => state.metric === "psnr" ? v.toFixed(2) : v.toFixed(3);
+    const baseI = CONFIG.methods.indexOf(CONFIG.baseline);
+    const baseV = valueOf(baseI, state.ds);
+    const items = CONFIG.methods.map((m, mi) => {
+      const v = valueOf(mi, state.ds), ours = CONFIG.ours.includes(m);
+      let sub = "";
+      if (ours) {
+        const d = v - baseV;
+        sub = state.metric === "psnr" ? `+${d.toFixed(2)} dB` :
+              lower ? `${(-d / baseV * 100).toFixed(0)}% lower` : `+${d.toFixed(3)}`;
+      }
+      // For LPIPS, bar length shows "quality" (1 - LPIPS) so longer is always better.
+      return { name: m, value: lower ? 1 - v : v, label: fmt(v), sub, ours };
+    }).reverse(); // ours on top
+
+    const vals = items.map(i => i.value);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const min = Math.max(0, lo - (hi - lo) * 0.35);  // zoomed axis so differences are visible
+    renderBars($("#result-bars"), items, { min });
+  }
+  bindSeg($("#seg-time"),   v => { state.time = v; draw(); });
+  bindSeg($("#seg-metric"), v => { state.metric = v; draw(); });
+  draw();
+}
+
+// ---- Efficiency ----
+function renderEfficiency() {
+  const E = CONFIG.efficiency, seg = $("#seg-cams");
+  Object.keys(E.cams).forEach(c => seg.append(el("button", +c === E.default ? "on" : "", `${c} cameras`)));
+  seg.querySelectorAll("button").forEach((b, i) => (b.dataset.v = Object.keys(E.cams)[i]));
+  const draw = c => {
+    const d = E.cams[c];
+    const mk = (arr, unit) => E.models.map((m, i) => ({
+      name: m, value: arr[i], label: arr[i] + unit, ours: m !== CONFIG.baseline,
+      sub: m !== CONFIG.baseline ? `${(arr[0] / arr[i]).toFixed(1)}× less` : "",
+    }));
+    renderBars($("#eff-flops"), mk(d.flops, ""));
+    renderBars($("#eff-time"),  mk(d.time, " s"));
+  };
+  bindSeg(seg, draw);
+  draw(E.default);
+}
+
+// ---- Architecture figure + pipeline steps ----
+function renderArchitecture() {
+  $("#pipeline-steps").innerHTML = CONFIG.pipeline.map(s =>
+    `<li><h4>${s.title}${s.badge ? `<span class="badge ${s.badge}">${s.badge}</span>` : ""}</h4><p>${s.text}</p></li>`).join("");
+  const lb = $("#lightbox");
+  const close = () => { lb.classList.remove("open"); document.body.style.overflow = ""; };
+  $("#arch-open").onclick = () => { lb.classList.add("open"); document.body.style.overflow = "hidden"; };
+  lb.onclick = close;
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+}
+
+// ---- DMV4D sample scenes: nothing loads until the player is about to scroll into view ----
+function renderSamples() {
+  const { samples, sampleDir } = CONFIG.dmv4d;
+  const tabs = $("#sample-tabs"), video = $("#sample-video");
+  let current = 0, visible = false;
+  const show = () => {
+    const s = samples[current];
+    tabs.querySelectorAll(".tab").forEach((t, j) => t.classList.toggle("active", j === current));
+    $("#sample-info").innerHTML = `<b>${s.label}</b> · ${s.people} ${s.people > 1 ? "people" : "person"}`;
+    if (!visible) return;
+    video.poster = `${sampleDir}${s.scene}.jpg`;
+    video.src = `${sampleDir}${s.scene}.mp4`;
+    video.play().catch(() => {});
+  };
+  samples.forEach((s, i) => {
+    const t = el("button", "tab", s.label);
+    t.onclick = () => { current = i; show(); };
+    tabs.append(t);
+  });
+  bindPlayer(video, $("#sample-play"), $("#sample-full"));
+  new IntersectionObserver(([e], observer) => {
+    if (!e.isIntersecting) return;
+    visible = true; observer.disconnect(); show();
+  }, { rootMargin: "300px" }).observe(video);
+  show();
+}
+
+// ---- DMV4D ----
+function renderDMV4D() {
+  $("#dmv-nums").innerHTML = CONFIG.dmv4d.nums.map(([b, s]) => `<div><b class="ours-text">${b}</b><span>${s}</span></div>`).join("");
+  // Annotation buttons: the selected one shows its example image below
+  const chips = $("#dmv-chips"), img = $("#dmv-img"), cap = $("#dmv-cap");
+  const showAnnotation = i => {
+    const a = CONFIG.dmv4d.annotations[i];
+    chips.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === i));
+    img.src = a.image; img.alt = `DMV4D example: ${a.label}`;
+    cap.innerHTML = `<b>${a.label}.</b> ${a.caption}`;
+  };
+  CONFIG.dmv4d.annotations.forEach((a, i) => {
+    const b = el("button", "tab", a.label);
+    b.setAttribute("role", "tab");
+    b.onclick = () => showAnnotation(i);
+    chips.append(b);
+  });
+  showAnnotation(0);
+
+  // Animated ring of 30 cameras around people, drawn in a tilted (pseudo-3D) view.
+  // Draw order: ground -> rays -> back cameras -> people -> front cameras.
+  const svg = $("#camera-ring"), NS = "http://www.w3.org/2000/svg", N = 30;
+  const RX = 190, RY = 78;                       // ellipse radii = tilted ring
+  svg.setAttribute("viewBox", "-215 -125 430 225");
+  const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+  add("defs", {}).innerHTML = `
+    <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#3ee6c4"/><stop offset=".55" stop-color="#7c6cff"/><stop offset="1" stop-color="#ff6ba8"/></linearGradient>
+    <radialGradient id="floor"><stop offset="0" stop-color="rgba(124,92,230,.12)"/><stop offset="1" stop-color="rgba(124,108,255,0)"/></radialGradient>`;
+  add("ellipse", { rx: RX + 10, ry: RY + 6, fill: "url(#floor)" });
+  add("ellipse", { rx: RX, ry: RY, fill: "none", stroke: "#c3c7d0", "stroke-dasharray": "3 6" });
+
+  const layerRays = add("g", {}), layerBack = add("g", {}), layerPeople = add("g", {}), layerFront = add("g", {});
+  const TARGET_Y = -40;                         // rays aim at people's torso height
+
+  // People: [x, y(feet), scale, color]
+  const PEOPLE = [[-48, -8, 1.3, "#7c6cff"], [46, 2, 1.45, "#ff6ba8"], [-4, 24, 1.6, "#3ee6c4"]];
+  PEOPLE.forEach(([x, y, s, col], i) => {
+    add("ellipse", { cx: x, cy: y, rx: 13 * s, ry: 4 * s, fill: "rgba(0,0,0,.12)" }, layerPeople); // shadow
+    const g = add("g", { transform: `translate(${x},${y}) scale(${s})` }, layerPeople);
+    const body = add("g", {}, g);
+    add("circle", { cx: 0, cy: -55, r: 7.5, fill: col }, body);                                     // head
+    add("path", { d: "M-9,-44 Q0,-48 9,-44 L7,-20 L-7,-20 Z", fill: col, opacity: .9 }, body);       // torso
+    const legs = add("path", { d: "M-4,-21 L-5,0 M4,-21 L5,0", stroke: col, "stroke-width": 5, "stroke-linecap": "round", fill: "none" }, body);
+    const arms = add("path", { d: "M-9,-42 L-13,-24 M9,-42 L13,-24", stroke: col, "stroke-width": 4, "stroke-linecap": "round", fill: "none", opacity: .85 }, body);
+    if (!REDUCED_MOTION) {   // gentle bob + arm/leg swing so the scene feels dynamic
+      const dur = (1.1 + i * 0.25) + "s";
+      add("animateTransform", { attributeName: "transform", type: "translate", values: "0 0;0 -2.5;0 0", dur, repeatCount: "indefinite" }, body);
+      add("animate", { attributeName: "d", dur, repeatCount: "indefinite", values: "M-4,-21 L-8,0 M4,-21 L8,0;M-4,-21 L-1,0 M4,-21 L1,0;M-4,-21 L-8,0 M4,-21 L8,0" }, legs);
+      add("animate", { attributeName: "d", dur, repeatCount: "indefinite", values: "M-9,-42 L-15,-25 M9,-42 L15,-25;M-9,-42 L-10,-23 M9,-42 L10,-23;M-9,-42 L-15,-25 M9,-42 L15,-25" }, arms);
+    }
+  });
+
+  const rays = [], cams = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2, x = RX * Math.cos(a), y = RY * Math.sin(a);
+    const front = y > 0, s = 0.75 + 0.45 * (y + RY) / (2 * RY);   // nearer cameras look bigger
+    rays.push(add("line", { x1: x, y1: y - 10, x2: 0, y2: TARGET_Y, stroke: "url(#g1)", "stroke-width": 1, opacity: 0 }, layerRays));
+    const ang = Math.atan2(TARGET_Y - y, -x) * 180 / Math.PI;      // face the people
+    const g = add("g", { transform: `translate(${x},${y - 10}) scale(${s}) rotate(${ang})` }, front ? layerFront : layerBack);
+    add("line", { x1: 0, y1: 4, x2: 0, y2: 10 / s + 4, stroke: "#b5b9c4", "stroke-width": 1.5, transform: `rotate(${-ang})` }, g); // tripod pole
+    cams.push(add("path", { d: "M-7,-5 L5,-5 L5,5 L-7,5 Z M5,-2 L11,-6 L11,6 L5,2 Z", fill: "#efecf7", stroke: "#8a84a0", "stroke-width": 1 }, g));
+  }
+  // Five cameras of the ring, two apart: four inputs (I) around one novel camera (N), I-I-N-I-I, moving one camera per step
+  const PATTERN = ["I", "I", "N", "I", "I"], SPACING = 2;
+  const style = getComputedStyle(document.documentElement);
+  const COLOR = { I: style.getPropertyValue("--accent").trim(), N: style.getPropertyValue("--novel").trim() };
+  let k = 0;
+  const highlight = () => {
+    const role = new Map(PATTERN.map((r, j) => [(k + j * SPACING) % N, r]));
+    rays.forEach((ray, i) => {
+      const r = role.get(i);
+      ray.setAttribute("opacity", r ? 0.6 : 0);
+      ray.setAttribute("stroke", COLOR[r] || "none");
+      ray.setAttribute("stroke-dasharray", r === "N" ? "4 3" : "none");
+      cams[i].setAttribute("fill", COLOR[r] || "#efecf7");
+    });
+  };
+  highlight();
+  if (REDUCED_MOTION) return;
+  setInterval(() => { k = (k + 1) % N; highlight(); }, 450);
+}
+
+// ---- BibTeX / footer ----
+function renderBib() {
+  $("#footer-text").textContent = CONFIG.footer;
+  $("#bibtex-text").textContent = CONFIG.bibtex;
+  $("#btn-copy").onclick = e => navigator.clipboard.writeText(CONFIG.bibtex).then(() => {
+    e.target.textContent = "Copied!"; setTimeout(() => (e.target.textContent = "Copy"), 1500);
+  });
+}
+
+
+/* =====================================================================
+   HEADER ANIMATION: views around the header stream particles along curved
+   paths into one point -- the nexus -- behind the word "Nexus4D".
+   Tweak NEXUS_FX to change the look; set enabled: false to turn it off.
+   ===================================================================== */
+const NEXUS_FX = {
+  enabled: true,
+  sources: 16,           // view nodes around the header
+  particles: 46,         // particles in flight
+  speed: 0.00006,        // particle speed (fraction of path / ms); lower = calmer
+  accel: 0.6,            // speed-up near the nexus (0 = constant)
+  rotateSpeed: 0.000012, // slow orbit of the view nodes (rad / ms)
+  curve: 0.15,           // bend of each stream (0 = straight)
+  opacity: 1,            // global strength of the effect (0..1)
+  colors: [[124, 92, 230], [167, 139, 250], [196, 160, 255]],  // lavender shades (match --accent)
+};
+
+function nexusBackground() {
+  const F = NEXUS_FX, c = $("#nexus-canvas");
+  if (!F.enabled || !c) return;
+  const ctx = c.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2);
+  let W, H, cx, cy, running = true, last = performance.now(), rot = 0, energy = 0;
+  const rings = [];
+
+  const sources = Array.from({ length: F.sources }, (_, i) => ({
+    a: (i / F.sources) * Math.PI * 2 + (Math.random() - .5) * .25,
+    r: 0.85 + Math.random() * 0.3,
+    col: F.colors[i % F.colors.length],
+    bend: (Math.random() < .5 ? -1 : 1) * F.curve * (0.6 + Math.random() * 0.8),
+  }));
+  const newParticle = (p = {}) => Object.assign(p, { s: (Math.random() * F.sources) | 0, t: 0, speed: F.speed * (0.7 + Math.random() * 0.6) });
+  const parts = Array.from({ length: F.particles }, () => { const p = newParticle(); p.t = Math.random(); return p; });
+
+  const word = $(".hero h1 .name");
+  const locate = () => {   // nexus = center of the word "Nexus4D" (re-read every frame, so layout shifts are followed)
+    const t = word.getBoundingClientRect(), box = c.getBoundingClientRect();
+    cx = t.left - box.left + t.width / 2; cy = t.top - box.top + t.height / 2;
+  };
+  const resize = () => {
+    W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    locate();
+  };
+  const streamGeom = s => {
+    const a = s.a + rot, rx = W * 0.6 * s.r, ry = H * 0.75 * s.r;
+    const sx = cx + Math.cos(a) * rx, sy = cy + Math.sin(a) * ry;
+    const mx = (sx + cx) / 2, my = (sy + cy) / 2, dx = cx - sx, dy = cy - sy;
+    return { sx, sy, qx: mx - dy * s.bend, qy: my + dx * s.bend };
+  };
+  const bez = (g, t) => { const u = 1 - t; return [u * u * g.sx + 2 * u * t * g.qx + t * t * cx, u * u * g.sy + 2 * u * t * g.qy + t * t * cy]; };
+  const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a * F.opacity})`;
+
+  const frame = now => {
+    const dt = Math.min(50, now - last); last = now;
+    if (!REDUCED_MOTION) rot += F.rotateSpeed * dt;
+    if (c.clientWidth !== W || c.clientHeight !== H) resize(); else locate();
+    ctx.clearRect(0, 0, W, H);
+
+    // faint streams + view nodes
+    const geoms = sources.map(streamGeom);
+    sources.forEach((s, i) => {
+      const g = geoms[i], grad = ctx.createLinearGradient(g.sx, g.sy, cx, cy);
+      grad.addColorStop(0, rgba(s.col, 0.0)); grad.addColorStop(1, rgba(s.col, 0.16));
+      ctx.strokeStyle = grad; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(g.sx, g.sy); ctx.quadraticCurveTo(g.qx, g.qy, cx, cy); ctx.stroke();
+      ctx.fillStyle = rgba(s.col, 0.35); ctx.beginPath(); ctx.arc(g.sx, g.sy, 2.4, 0, 7); ctx.fill();
+    });
+
+    // particles flow into the nexus
+    for (const p of parts) {
+      if (!REDUCED_MOTION) p.t += p.speed * dt * (1 + p.t * F.accel);
+      if (p.t >= 1) { energy = Math.min(1, energy + 0.07); if (Math.random() < 0.03) rings.push({ r: 16, a: 0.25 }); newParticle(p); }
+      const g = geoms[p.s], col = sources[p.s].col;
+      const [x, y] = bez(g, p.t), [px, py] = bez(g, Math.max(0, p.t - 0.05));
+      const alpha = Math.min(1, p.t * 3) * (1 - Math.max(0, p.t - 0.85) / 0.15 * 0.6);  // fade in, soften at the end
+      ctx.strokeStyle = rgba(col, alpha * 0.4); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = rgba(col, alpha * 0.7); ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill();
+    }
+
+    // ripples from the nexus
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const k = rings[i]; k.r += dt * 0.04; k.a -= dt * 0.0002;
+      if (k.a <= 0) { rings.splice(i, 1); continue; }
+      ctx.strokeStyle = rgba(F.colors[0], k.a); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, k.r * 1.8, k.r, 0, 0, 7); ctx.stroke();
+    }
+
+    // soft halo behind the word
+    energy *= Math.pow(0.998, dt);
+    const R = 80 + energy * 30 + Math.sin(now * 0.0008) * 5;
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    halo.addColorStop(0, rgba(F.colors[0], 0.10 + energy * 0.05)); halo.addColorStop(1, rgba(F.colors[0], 0));
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+
+    if (running && !REDUCED_MOTION) requestAnimationFrame(frame);
+  };
+  resize(); addEventListener("resize", resize);
+  document.fonts?.ready.then(resize);   // the title shifts once web fonts load
+  requestAnimationFrame(frame);
+  new IntersectionObserver(([e]) => { const was = running; running = e.isIntersecting; if (running && !was && !REDUCED_MOTION) requestAnimationFrame(frame); }).observe(c);
+}
+
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+renderHero();
+renderVideos();
+renderViewer();
+renderResults();
+renderEfficiency();
+renderArchitecture();
+renderDMV4D();
+renderSamples();
+renderBib();
+nexusBackground();
+</script>
+</body>
+</html>
